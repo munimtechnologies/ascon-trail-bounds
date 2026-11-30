@@ -18,18 +18,26 @@ input is fixed by v:
   * Round 2 has |o1 | o4| active S-boxes, round 3 has |v|, and the round-4 input is
     z = Sigma4(v) in row x4 only, so round 4 has |z|.
   * Round 1 (in front) is free: R1(v) = the exact minimum, over every round-2 input the
-    S-box allows for output (0, o1, 0, 0, o4), of the active columns of L^-1(input)
-    (ascon_backward.search).
+    S-box allows for output (0, o1, 0, 0, o4), of the active columns of L^-1(input).
   * Round 5 (behind) is free: R5(z) = the exact minimum over every round-4 output the
     S-box allows for input (0, 0, 0, 0, z) (ascon_extend.best_extension).
 
   4-round total  T4(v) = R1(v) + |o1 | o4| + |v| + |z|
   5-round total  T5(v) = T4(v) + R5(z)
 
-Lower bounds used for pruning, both exact facts checked by the tests:
+Lower bounds used for pruning, all exact facts checked by the tests:
   * R1 >= 1.
   * R5(z) >= |Sigma1(z)|: every S-box output for input 00001 has bit x1 set, so the
     round-4 output row x1 is exactly z and the round-5 input row x1 is Sigma1(z).
+  * (v0.2) R1 >= max over rows i of min |Sigma_i^-1(x_i)| over the row words x_i the
+    S-box allows, because the active columns of L^-1(x) include those of each row.
+
+v0.2 (2026-11-30): the exact round-1 search enumerates, in each row, only the bits that
+the allowed S-box inputs leave free (2^free words instead of 2^columns; the same set,
+checked against ascon_backward.search), and a member is "undecided" only when some row
+has more than MAX_FREE free bits. exact() first tries the cheap round-5 bound before the
+exact round-5 enumeration. v0.1 called every member with more than 22 round-2 columns
+undecided, which is the likely reason the v0.1 claims F1-F5 did not land.
 
 The search. o1, o4, v, z and Sigma1(z) are all GF(2)-linear in v (Sigma_i is
 invertible: Sigma^64 = 1, so Sigma^-1 = Sigma^63). We pick one of the four words
@@ -55,7 +63,7 @@ import os
 import sys
 import time
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -78,7 +86,7 @@ else:  # Python < 3.10
         return bin(x).count("1")
 
 ANCHORS = ("z", "v", "o4", "o1")
-CAP_COLUMNS = 22        # largest round-2 active-column count for the exact R1 search
+MAX_FREE = 20           # largest number of free bits in one row for the exact R1 search
 R5_EXACT_MAX = 7        # largest |z| for the exact R5 enumeration (8^7 choices)
 
 
@@ -126,6 +134,116 @@ def quick_lb(v):
     return lb4, lb4 + popcount(s1)
 
 
+# ---------------------------------------------------------------- round 1 (v0.2)
+def row_split(y):
+    """For the S-box output y of round 2 (the round whose input we choose): per row i,
+    (forced-one word f1, list of free columns). A column bit is forced when every input
+    the S-box allows for that column's output agrees on it."""
+    cols = AB.active_columns(y)
+    allowed = AB.allowed_inputs(y)
+    out = []
+    for i in range(5):
+        bit = 4 - i
+        f1 = 0
+        free = []
+        for j in cols:
+            bits = {(a >> bit) & 1 for a in allowed[j]}
+            if bits == {1}:
+                f1 |= 1 << j
+            elif len(bits) == 2:
+                free.append(j)
+        out.append((f1, free))
+    return cols, allowed, out
+
+
+def _row_words(i, f1, free):
+    """Gray-code walk over every row-i word f1 ^ (subset of free columns); yields
+    (v, Sigma_i^-1(v))."""
+    inv = [AB.inv_row(i, 1 << j) for j in free]
+    v = f1
+    p = AB.inv_row(i, f1)
+    yield v, p
+    for k in range(1, 1 << len(free)):
+        idx = (k & -k).bit_length() - 1
+        v ^= 1 << free[idx]
+        p ^= inv[idx]
+        yield v, p
+
+
+def row_candidates_free(i, f1, free, t):
+    """The same list as ascon_backward.row_candidates (every allowed-bit-pattern word of
+    row i with |Sigma_i^-1| <= t, sorted), built over the free bits only."""
+    out = [(popcount(p), v, p) for v, p in _row_words(i, f1, free) if popcount(p) <= t]
+    out.sort()
+    return out
+
+
+def row_minimum(i, f1, free):
+    best = 65
+    for _v, p in _row_words(i, f1, free):
+        w = popcount(p)
+        if w < best:
+            best = w
+            if best == 0:
+                break
+    return best
+
+
+def r1_row_bound(y, max_free=MAX_FREE):
+    """Exact lower bound on R1: the largest per-row minimum over rows with at most
+    max_free free bits (rows with more are skipped, which only weakens the bound)."""
+    _cols, _allowed, rows = row_split(y)
+    lb = 1
+    for i, (f1, free) in enumerate(rows):
+        if len(free) <= max_free:
+            lb = max(lb, row_minimum(i, f1, free))
+    return lb
+
+
+def max_free_bits(y):
+    return max(len(free) for _f1, free in row_split(y)[2])
+
+
+def search_free(y, t, cap=200000):
+    """Same result as ascon_backward.search(y, t, cap), with rows built over free bits."""
+    cols, allowed, rows = row_split(y)
+    if not cols:
+        raise ValueError("no active column")
+    lists = [(len(c), i, c) for i, c in
+             ((i, row_candidates_free(i, rows[i][0], rows[i][1], t)) for i in range(5))]
+    lists.sort()
+    order = [(i, c) for _n, i, c in lists]
+    leaves = []
+    vs = [0, 0, 0, 0, 0]
+
+    def rec(depth, union):
+        if depth == 5:
+            for j in cols:
+                a = 0
+                for r in range(5):
+                    a |= ((vs[r] >> j) & 1) << (4 - r)
+                if a not in allowed[j]:
+                    return
+            leaves.append((popcount(union), tuple(vs)))
+            if len(leaves) > cap:
+                raise RuntimeError("more than %d solutions" % cap)
+            return
+        row, cands = order[depth]
+        for w, v, p in cands:
+            if w > t:
+                break
+            u = union | p
+            if popcount(u) <= t:
+                vs[row] = v
+                rec(depth + 1, u)
+        vs[row] = 0
+
+    rec(0, 0)
+    leaves.sort()
+    return leaves
+
+
+# ---------------------------------------------------------------- scan
 def tables(anchor):
     """For p = 0..63: the images (z, v, o4, o1, s1) of the anchor word 1 << p."""
     return [words_from_v(v_from_anchor(anchor, 1 << p)) for p in range(64)]
@@ -194,32 +312,41 @@ def canonical(v):
     return min(AM.rotr(v, s) for s in range(64))
 
 
-def exact(v, bound4=40, bound5=66, cap_columns=CAP_COLUMNS):
+def exact(v, bound4=40, bound5=66, max_free=MAX_FREE):
     """Decide whether the family member v has T4 <= bound4 or T5 <= bound5.
 
     status: "ok" (T4 > bound4 and T5 > bound5, proven), "candidate" (a round 1 was found
-    that makes T4 <= bound4 or T5 <= bound5) or "undecided" (round 2 has more than
-    cap_columns active columns, too many for the exact round-1 search)."""
+    that makes T4 <= bound4, or T5 <= bound5 with r5 as given) or "undecided" (some row
+    of the round-2 input has more than max_free free bits and the row bound is too weak)."""
     z, v, o4, o1, s1 = words_from_v(v)
     c, nv, nz = popcount(o1 | o4), popcount(v), popcount(z)
     core = c + nv + nz
-    if nz <= R5_EXACT_MAX:
+    s1w = popcount(s1)
+    out = {"v": "%016x" % v, "z": "%016x" % z, "round2": c, "round3": nv, "round4": nz}
+    # Cheap first: R5 >= |Sigma1 z| and R1 >= 1.
+    need = max(bound4 + 1 - core, bound5 + 1 - core - s1w)
+    r5, r5_exact = s1w, False
+    if need > 1 and nz <= R5_EXACT_MAX:
         r5 = AE.best_extension((0, 0, 0, 0, z))["min"]
         r5_exact = True
-    else:
-        r5 = popcount(s1)
-        r5_exact = False
-    need = max(bound4 + 1 - core, bound5 + 1 - core - r5)   # R1 >= need proves "ok"
-    out = {"v": "%016x" % v, "z": "%016x" % z, "round2": c, "round3": nv, "round4": nz,
-           "r5": r5, "r5_exact": r5_exact, "r1_needed": need}
+        need = max(bound4 + 1 - core, bound5 + 1 - core - r5)
+    out.update({"r5": r5, "r5_exact": r5_exact, "r1_needed": need})
     if need <= 1:
         out["status"] = "ok"
         return out
-    if c > cap_columns:
+    y = (0, o1, 0, 0, o4)
+    rb = r1_row_bound(y, max_free)
+    out["r1_row_bound"] = rb
+    if rb >= need:
+        out["status"] = "ok"
+        return out
+    mf = max_free_bits(y)
+    out["max_free"] = mf
+    if mf > max_free:
         out["status"] = "undecided"
         return out
     try:
-        sols = AB.search((0, o1, 0, 0, o4), need - 1)
+        sols = search_free(y, need - 1)
     except RuntimeError:
         sols = None
     if sols == []:
