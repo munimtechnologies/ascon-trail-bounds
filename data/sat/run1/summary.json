@@ -1,0 +1,246 @@
+{
+  "ascon_model_version": "0.1.0",
+  "ascon_family5_sat_version": "0.1.0",
+  "solver": "cadical195",
+  "pysat_version": "1.9.dev26",
+  "python": "3.14.4",
+  "machine": "x86_64",
+  "node": "Inspiron",
+  "lanes": [
+    [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "Q1"
+    ],
+    [
+      "Q2"
+    ],
+    [
+      "C5",
+      "C6",
+      "Q3",
+      "Q4",
+      "Q5",
+      "Q6",
+      "Q7"
+    ]
+  ],
+  "wall_minutes_budget": 540.0,
+  "wall_minutes_used": 540.0,
+  "tasks": [
+    {
+      "task": "C1",
+      "rounds": 5,
+      "bound": 67,
+      "fix_v": "0004100048304081",
+      "anchor": null,
+      "anchor_max": null,
+      "expect": "SAT",
+      "solver": "cadical195",
+      "n_vars": 24893,
+      "n_clauses": 76470,
+      "build_seconds": 7.14,
+      "dimacs": "cnf/family_C1_5r_le67.cnf.gz",
+      "solve_seconds": 26.84,
+      "solver_stats": {
+        "restarts": 245,
+        "conflicts": 4514,
+        "decisions": 128302,
+        "propagations": 4074220
+      },
+      "status": "SAT",
+      "round_counts": [
+        14,
+        11,
+        9,
+        7,
+        26
+      ],
+      "total_active": 67,
+      "v": "0004100048304081",
+      "weights": {
+        "o1": 9,
+        "o4": 3,
+        "v": 9,
+        "z": 7
+      },
+      "expected_held": true
+    },
+    {
+      "task": "C2",
+      "rounds": 5,
+      "bound": 66,
+      "fix_v": "0004100048304081",
+      "anchor": null,
+      "anchor_max": null,
+      "expect": "UNSAT",
+      "solver": "cadical195",
+      "n_vars": 24574,
+      "n_clauses": 75833,
+      "build_seconds": 2.74,
+      "dimacs": "cnf/family_C2_5r_le66.cnf.gz",
+      "solve_seconds": 30.05,
+      "solver_stats": {
+        "restarts": 274,
+        "conflicts": 5253,
+        "decisions": 114149,
+        "propagations": 5723696
+      },
+      "status": "UNSAT",
+      "expected_held": true
+    },
+    {
+      "task": "C3",
+      "rounds": 4,
+      "bound": 41,
+      "fix_v": "0004100048304081",
+      "anchor": null,
+      "anchor_max": null,
+      "expect": "SAT",
+      "solver": "cadical195",
+      "n_vars": 13271,
+      "n_clauses": 47492,
+      "build_seconds": 1.86,
+      "dimacs": "cnf/family_C3_4r_le41.cnf.gz",
+      "solve_seconds": 7.92,
+      "solver_stats": {
+        "restarts": 211,
+        "conflicts": 4535,
+        "decisions": 38127,
+        "propagations": 2201685
+      },
+      "status": "SAT",
+      "round_counts": [
+        14,
+        11,
+        9,
+        7
+      ],
+      "total_active": 41,
+      "v": "0004100048304081",
+      "weights": {
+        "o1": 9,
+        "o4": 3,
+        "v": 9,
+        "z": 7
+      },
+      "expected_held": true
+    },
+    {
+      "task": "C4",
+      "rounds": 4,
+      "bound": 40,
+      "fix_v": "0004100048304081",
+      "anchor": null,
+      "anchor_max": null,
+      "expect": "UNSAT",
+      "solver": "cadical195",
+      "n_vars": 13016,
+      "n_clauses": 46983,
+      "build_seconds": 0.49,
+      "dimacs": "cnf/family_C4_4r_le40.cnf.gz",
+      "solve_seconds": 17.41,
+      "solver_stats": {
+        "restarts": 217,
+        "conflicts": 5002,
+        "decisions": 33346,
+        "propagations": 2306077
+      },
+      "status": "UNSAT",
+      "expected_held": true
+    }
+  ],
+  "grade": {
+    "model_calibrated": false,
+    "calibration": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": false,
+      "C6": false
+    },
+    "rows": [
+      {
+        "task": "C1",
+        "status": "SAT",
+        "verdict": "held",
+        "solve_seconds": 26.84
+      },
+      {
+        "task": "C2",
+        "status": "UNSAT",
+        "verdict": "held",
+        "solve_seconds": 30.05
+      },
+      {
+        "task": "C3",
+        "status": "SAT",
+        "verdict": "held",
+        "solve_seconds": 7.92
+      },
+      {
+        "task": "C4",
+        "status": "UNSAT",
+        "verdict": "held",
+        "solve_seconds": 17.41
+      },
+      {
+        "task": "C5",
+        "status": "TIMEOUT",
+        "verdict": "FAILED (TIMEOUT)",
+        "solve_seconds": null
+      },
+      {
+        "task": "C6",
+        "status": "TIMEOUT",
+        "verdict": "FAILED (TIMEOUT)",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q1",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q2",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q3",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q4",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q5",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q6",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      },
+      {
+        "task": "Q7",
+        "status": "TIMEOUT",
+        "verdict": "NOT GRADED: calibration failed (inconclusive (TIMEOUT))",
+        "solve_seconds": null
+      }
+    ]
+  }
+}

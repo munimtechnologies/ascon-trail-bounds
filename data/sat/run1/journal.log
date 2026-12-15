@@ -1,0 +1,2 @@
+Dec 09 04:21:02 Inspiron systemd[1596]: Started mv2-ascon-sat-1.service - [systemd-run] /home/sheehan/mv2-ascon-sat/venv/bin/python repo/ascon_family5_sat.py --out /home/sheehan/mv2-ascon-sat/run1 --minutes 540 --lanes 3.
+Dec 09 13:21:06 Inspiron systemd[1596]: mv2-ascon-sat-1.service: Consumed 5h 19min 1.806s CPU time over 9h 3.592s wall clock time, 351M memory peak.
